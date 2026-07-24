@@ -46,6 +46,32 @@ flutter test
 - 移除云盘只删除本地配置与凭证，不会删除远端数据
 - 删除远程文件会二次确认，并标明为永久删除
 
+## 发布构建（GitHub Actions）
+
+推送 `v*` 标签会构建并发布三端安装包；也可在 Actions 里手动 `workflow_dispatch`（只上传 Artifact，不发 Release）：
+
+| 产物 | 说明 |
+|---|---|
+| `sdisk-android.apk` | Android Release APK |
+| `sdisk-macos.dmg` | macOS DMG |
+| `sdisk-windows.msi` | Windows x64 MSI |
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+可选 Android 正式签名（仓库 Settings → Secrets and variables → Actions）：
+
+| Secret | 说明 |
+|---|---|
+| `KEYSTORE_FILE` | keystore 的 base64（`base64 -i release.jks \| pbcopy`） |
+| `KEYSTORE_PASSWORD` | store 密码 |
+| `KEY_PASSWORD` | key 密码 |
+| `KEY_ALIAS` | key alias |
+
+未配置时 CI 仍会产出 APK（debug 签名），便于开源验证流水线。
+
 ## 许可证
 
 [MIT](LICENSE)

@@ -37,6 +37,8 @@ flutter build apk --debug
 dart format lib/
 ```
 
+Release packaging (Android APK + macOS DMG + Windows MSI) is defined in `.github/workflows/release.yml`. Push a `v*` tag to build and publish a GitHub Release; use `workflow_dispatch` for artifact-only runs. Optional Android signing secrets: `KEYSTORE_FILE` (base64), `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`.
+
 - Keep `flutter analyze` at `No issues found!` before declaring code work complete.
 - For Android UI changes, rebuild and install the APK, then verify the actual flow on a device when available.
 - For macOS changes, `flutter build macos --debug` is the full compile/link check.

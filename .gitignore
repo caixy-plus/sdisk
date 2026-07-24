@@ -73,3 +73,12 @@ key.properties
 *.p12
 *.mobileprovision
 .env*
+
+# WiX build intermediates (generated on CI)
+wix/components.wxs
+wix/obj/
+*.wixobj
+*.wixpdb
+sdisk-windows.msi
+sdisk-macos.dmg
+
