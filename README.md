@@ -65,12 +65,12 @@ git push origin v1.0.0
 
 | Secret | 说明 |
 |---|---|
-| `KEYSTORE_FILE` | keystore 的 base64（`base64 -i release.jks \| pbcopy`） |
+| `KEYSTORE_FILE` | keystore 的 **纯 base64**（`base64 < release.jks \| tr -d '\n' \| pbcopy`） |
 | `KEYSTORE_PASSWORD` | store 密码 |
 | `KEY_PASSWORD` | key 密码 |
 | `KEY_ALIAS` | key alias |
 
-未配置时 CI 仍会产出 APK（debug 签名），便于开源验证流水线。
+未配置或 keystore 无法解锁时，CI 会回退为 debug 签名并继续产出 APK（流水线不中断）。正式上架前请确认 Secrets 正确。
 
 ## 许可证
 

@@ -50,13 +50,24 @@ jobs:
             exit 0
           fi
           mkdir -p android/app
-          echo "$KEYSTORE_FILE" | base64 -d > android/app/release.jks
+          # Strip whitespace/newlines that often break GitHub secret base64 payloads.
+          printf '%s' "$KEYSTORE_FILE" | tr -d '\n\r[:space:]' | base64 -d > android/app/release.jks
           {
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyPassword=$KEY_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=release.jks"
           } > android/key.properties
+
+          if ! keytool -list \
+              -keystore android/app/release.jks \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::warning::Release keystore unlock failed (bad base64, password, or alias). Falling back to debug signing."
+            rm -f android/key.properties android/app/release.jks
+          else
+            echo "Release keystore validated for alias=$KEY_ALIAS"
+          fi
 
       - run: flutter build apk --release
 
