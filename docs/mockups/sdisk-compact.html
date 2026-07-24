@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>闪传 SDisk · 紧凑互传设计稿</title>
+<style>
+  :root {
+    --paper: #F8F3EA;
+    --paper-deep: #EDE1CF;
+    --ink: #2F2925;
+    --muted: #756B63;
+    --orange: #F5731A;
+    --orange-soft: rgba(245, 115, 26, .10);
+    --orange-line: rgba(245, 115, 26, .55);
+    --outline: #D8CFC0;
+    --jade: #4E7B5E;
+    --cinnabar: #9D4B3E;
+    --oss: #4A6FA5;
+    --lan: #4A7C72;
+    --bt: #7B5E8A;
+    --local: #756B63;
+    --card: rgba(255, 252, 246, .85);
+    --card-solid: #FFFCF6;
+    --line: rgba(47, 41, 37, .08);
+    --line-strong: rgba(47, 41, 37, .12);
+    --hover: rgba(47, 41, 37, .05);
+    --check-border: #C6BBB0;
+    --track: #E8DFD2;
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --shadow: 0 4px 14px rgba(47, 41, 37, .08);
+    --font: "SF Pro Text", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  }
+  html[data-theme="dark"] {
+    --paper: #26211B;
+    --paper-deep: #1E1A15;
+    --ink: #F0E9DD;
+    --muted: #A99D8E;
+    --orange: #FF8A3D;
+    --orange-soft: rgba(255, 138, 61, .14);
+    --orange-line: rgba(255, 138, 61, .5);
+    --outline: #4B4237;
+    --jade: #6FA886;
+    --cinnabar: #D07A6B;
+    --card: rgba(44, 38, 30, .85);
+    --card-solid: #2E2820;
+    --line: rgba(240, 233, 221, .10);
+    --line-strong: rgba(240, 233, 221, .16);
+    --hover: rgba(240, 233, 221, .06);
+    --check-border: #5C5245;
+    --track: #3D362C;
+    --shadow: 0 4px 16px rgba(0, 0, 0, .45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font);
+    background:
+      radial-gradient(900px 480px at 12% -10%, rgba(245, 115, 26, .14), transparent 55%),
+      radial-gradient(700px 420px at 90% 10%, rgba(74, 111, 165, .12), transparent 50%),
+      linear-gradient(160deg, #F3EEE4, #E8E0D2 40%, #EDE6DA);
+    color: var(--ink);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100%;
+    transition: background .25s, color .25s;
+  }
+  html[data-theme="dark"] body {
+    background:
+      radial-gradient(900px 480px at 12% -10%, rgba(255, 138, 61, .10), transparent 55%),
+      radial-gradient(700px 420px at 90% 10%, rgba(74, 111, 165, .14), transparent 50%),
+      linear-gradient(160deg, #211C16, #191510 40%, #1E1A14);
+  }
+
+  .studio-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .studio-bar h1 {
+    font-size: 13px;
+    font-weight: 650;
+    margin: 0;
+    letter-spacing: .02em;
+  }
+  .studio-bar .hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .studio-bar .spacer { flex: 1; }
+  .seg {
+    display: inline-flex;
+    background: var(--hover);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--card-solid);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  .studio-bar .note {
+    font-size: 11px;
+    color: var(--muted);
+    max-width: 320px;
+    line-height: 1.35;
+  }
+
+  .stage {
+    display: grid;
+    place-items: center;
+    padding: 28px 16px 40px;
+    overflow: auto;
+  }
+
+  /* Device chrome */
+  .device {
+    position: relative;
+    background: #1a1714;
+    border-radius: 36px;
+    padding: 10px;
+    box-shadow:
+      0 30px 60px rgba(20, 16, 12, .32),
+      inset 0 0 0 1px rgba(255,255,255,.08);
+    transition: width .35s ease, height .35s ease;
+  }
+  .device.phone {
+    width: 390px;
+    height: 780px;
+  }
+  .device.phone.landscape {
+    width: 780px;
+    height: 390px;
+    border-radius: 28px;
+  }
+  .device.desktop {
+    width: min(1120px, 96vw);
+    height: min(720px, 82vh);
+    border-radius: 18px;
+    padding: 8px;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    overflow: hidden;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: background .25s;
+  }
+  .device.phone.landscape .screen { border-radius: 20px; }
+  .device.desktop .screen { border-radius: 12px; }
+
+  .status {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--card), transparent);
+    flex: none;
+  }
+
+  /* App chrome */
+  .app {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+    backdrop-filter: blur(10px);
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    flex: none;
+  }
+  .icon-btn:hover { background: var(--hover); }
+  .icon-btn.primary {
+    background: var(--orange-soft);
+    color: var(--orange);
+    border-color: rgba(245, 115, 26, .25);
+  }
+  .icon-btn.on {
+    background: var(--orange-soft);
+    color: var(--orange);
+    border-color: var(--orange-line);
+  }
+  .title-block { flex: 1; min-width: 0; }
+  .title-block .name {
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.15;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .crumbs {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+  .crumb { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+  .crumb:hover { color: var(--orange); background: var(--orange-soft); }
+  .crumb.cur { color: var(--ink); font-weight: 600; cursor: default; background: none; }
+  .badge {
+    position: relative;
+  }
+  .badge::after {
+    content: attr(data-count);
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .badge[data-count="0"]::after { display: none; }
+
+  .disk-chip-row {
+    display: flex;
+    gap: 6px;
+    padding: 6px 10px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .disk-chip-row::-webkit-scrollbar { display: none; }
+  .disk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--outline);
+    background: var(--card);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    flex: none;
+  }
+  .disk-chip.active {
+    border-color: var(--orange-line);
+    background: var(--orange-soft);
+  }
+  .disk-chip .av {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 10px;
+  }
+  .disk-chip .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--jade);
+  }
+  .disk-chip.off { opacity: .62; }
+  .disk-chip.off .dot { background: #B5ADA3; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 8px;
+  }
+  .search {
+    flex: 1;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid var(--outline);
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+    min-width: 0;
+  }
+  .search input {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    flex: 1;
+    font: inherit;
+    color: var(--ink);
+    min-width: 0;
+  }
+  .tool {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 9px;
+    border: 1px solid var(--outline);
+    background: var(--card);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tool:hover { background: var(--hover); }
+
+  /* Popover menu */
+  .menu-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 44;
+    display: none;
+  }
+  .menu-mask.open { display: block; }
+  .menu {
+    position: absolute;
+    min-width: 168px;
+    background: var(--card-solid);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 10px 32px rgba(20, 16, 12, .22);
+    padding: 4px;
+    z-index: 45;
+    display: none;
+  }
+  .menu.open { display: block; }
+  .menu .mi {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--ink);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .menu .mi:hover { background: var(--hover); }
+  .menu .mi .tick { width: 14px; color: var(--orange); font-weight: 700; }
+  .menu .mi.danger { color: var(--cinnabar); }
+  .menu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+  /* Main panes */
+  .panes {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .device.phone.landscape .panes,
+  .device.desktop .panes {
+    flex-direction: row;
+  }
+  .pane {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+  }
+  .pane.primary { flex: 1; }
+  .pane.peer {
+    display: none;
+    border-top: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--paper-deep) 45%, transparent);
+  }
+  .device.split .pane.peer { display: flex; flex: 1; }
+  .device.phone.landscape.split .pane.peer,
+  .device.desktop .pane.peer {
+    display: flex;
+    flex: 1;
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .pane-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .pane-head strong {
+    color: var(--ink);
+    font-weight: 650;
+    font-size: 12px;
+  }
+  .pane-head .grow { flex: 1; }
+  .pane-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--orange);
+    background: var(--orange-soft);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+  .pane-foot {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    color: var(--muted);
+    border-top: 1px dashed var(--line-strong);
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .pane-foot.show { display: flex; }
+
+  .file-list {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 8px 8px;
+  }
+  .file-row {
+    display: grid;
+    grid-template-columns: 22px 28px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .file-row:hover { background: var(--hover); }
+  .file-row.selected {
+    background: var(--orange-soft);
+    border-color: var(--orange-line);
+  }
+  .file-row.dragging { opacity: .45; }
+  .file-row.ghost {
+    border: 1px dashed var(--orange-line);
+    background: var(--orange-soft);
+    cursor: default;
+  }
+  .file-row .enter {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px; height: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    display: none;
+  }
+  .file-row.folder:hover .enter { display: grid; place-items: center; }
+  .file-row .enter:hover { background: var(--hover); color: var(--orange); }
+  .check {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--check-border);
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    color: transparent;
+    flex: none;
+  }
+  .file-row.selected .check {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+  }
+  .ftype {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    flex: none;
+  }
+  .ftype.folder { background: #C59A54; }
+  .ftype.pdf { background: #C45C4A; }
+  .ftype.img { background: #5E8F6B; }
+  .ftype.vid { background: #D27A3A; }
+  .ftype.aud { background: #B08A3E; }
+  .ftype.zip { background: #7B5E8A; }
+  .ftype.doc { background: #4A6FA5; }
+  .ftype.other { background: #8A8178; }
+  .fname { min-width: 0; }
+  .fname .n {
+    font-size: 13px;
+    font-weight: 550;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fname .m {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fmeta {
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .empty-tip {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 32px 12px;
+    line-height: 1.7;
+  }
+
+  /* Grid view */
+  .file-list.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+    align-content: start;
+  }
+  .file-list.grid .file-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 6px 8px;
+    text-align: center;
+  }
+  .file-list.grid .check { position: absolute; top: 6px; left: 6px; }
+  .file-list.grid .ftype { width: 40px; height: 40px; border-radius: 11px; font-size: 13px; }
+  .file-list.grid .fname { width: 100%; }
+  .file-list.grid .fname .n { font-size: 11.5px; }
+  .file-list.grid .fmeta { display: none; }
+  .file-list.grid .file-row .enter { display: none !important; }
+
+  .selection-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin: 0 10px 8px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--orange-line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    flex: none;
+  }
+  .selection-bar.show { display: flex; }
+  .selection-bar .grow { flex: 1; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .selection-bar .count { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .btn {
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 6px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+  .btn.danger {
+    background: rgba(157, 75, 62, .12);
+    color: var(--cinnabar);
+  }
+  .btn.primary {
+    background: var(--orange);
+    color: #fff;
+  }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  .split-rail {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 10px;
+    background: rgba(245, 115, 26, .08);
+    border-top: 1px dashed rgba(245, 115, 26, .35);
+    border-bottom: 1px dashed rgba(245, 115, 26, .35);
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--orange);
+    cursor: pointer;
+    flex: none;
+  }
+  .device.split .split-rail { display: flex; }
+  .device.phone.landscape.split .split-rail,
+  .device.desktop .split-rail {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    width: 28px;
+    padding: 10px 0;
+    border-top: 0;
+    border-bottom: 0;
+    border-left: 1px dashed rgba(245, 115, 26, .35);
+    border-right: 1px dashed rgba(245, 115, 26, .35);
+  }
+  .device.desktop .split-rail { display: flex; }
+  .split-rail .grip { display: none; letter-spacing: 2px; }
+  .device.desktop .split-rail .grip { display: inline; }
+  .device.desktop .split-rail .rail-text { display: none; }
+  .split-rail .close-x {
+    margin-left: auto;
+    opacity: .8;
+  }
+  .device.phone.landscape .split-rail .close-x,
+  .device.desktop .split-rail .close-x {
+    margin-left: 0;
+    margin-top: auto;
+  }
+  .device.desktop .split-rail .close-x { display: none; }
+
+  .peer-drop {
+    outline: 1.5px dashed transparent;
+    outline-offset: -4px;
+    border-radius: 10px;
+    transition: outline-color .15s, background .15s;
+  }
+  .peer-drop.hot {
+    outline-color: var(--orange-line);
+    background: rgba(245, 115, 26, .07);
+  }
+  .drop-label {
+    display: none;
+    margin: 10px auto;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .peer-drop.hot .drop-label { display: block; }
+
+  /* Drawer */
+  .drawer-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 16, 12, .32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    z-index: 30;
+  }
+  .drawer-mask.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 78%;
+    max-width: 280px;
+    background: var(--card-solid);
+    backdrop-filter: blur(16px);
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    z-index: 31;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 18px 14px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--orange), #E89A3A);
+    color: #fff; display: grid; place-items: center;
+    font-weight: 800; font-size: 13px;
+  }
+  .drawer-head .t { font-size: 14px; font-weight: 700; }
+  .drawer-head .s { font-size: 11px; color: var(--muted); }
+  .section-label {
+    padding: 8px 14px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .disk-card {
+    margin: 3px 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    cursor: pointer;
+  }
+  .disk-card:hover { background: var(--hover); }
+  .disk-card.active {
+    border-color: var(--orange-line);
+    background: var(--orange-soft);
+  }
+  .disk-card.off { opacity: .62; }
+  .disk-card .av {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: grid; place-items: center; color: #fff; font-size: 12px;
+  }
+  .disk-card .n { font-size: 13px; font-weight: 650; }
+  .disk-card .s { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .drawer-foot {
+    margin-top: auto;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 4px;
+  }
+  .drawer-foot button {
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--outline);
+    background: var(--card);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    text-align: left;
+    padding: 0 10px;
+    color: var(--ink);
+  }
+  .drawer-foot button.accent {
+    border-color: rgba(245, 115, 26, .35);
+    color: var(--orange);
+    background: var(--orange-soft);
+  }
+
+  /* Sheets */
+  .sheet-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 16, 12, .36);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    z-index: 40;
+  }
+  .sheet-mask.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: var(--card-solid);
+    border-radius: 16px 16px 0 0;
+    transform: translateY(110%);
+    transition: transform .25s ease;
+    z-index: 41;
+    max-height: 76%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -8px 30px rgba(20, 16, 12, .24);
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px; height: 4px; border-radius: 999px;
+    background: var(--outline); margin: 8px auto 4px;
+    flex: none;
+  }
+  .sheet-title {
+    padding: 4px 14px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sheet-title .sub { font-size: 11px; font-weight: 550; color: var(--muted); }
+  .sheet-body {
+    overflow: auto;
+    padding: 0 10px 14px;
+  }
+  .target-row {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 8px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .target-row:hover { background: var(--hover); }
+  .target-row .n { font-size: 13px; font-weight: 650; }
+  .target-row .s { font-size: 10.5px; color: var(--muted); }
+  .seg-inline {
+    display: flex;
+    gap: 4px;
+    margin: 0 4px 10px;
+    padding: 3px;
+    background: var(--hover);
+    border-radius: 10px;
+    flex: none;
+  }
+  .seg-inline button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    padding: 7px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .seg-inline button.active {
+    background: var(--card-solid);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  .form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 8px;
+    font-size: 12.5px;
+    font-weight: 550;
+  }
+  .form-row .s { font-size: 10.5px; color: var(--muted); font-weight: 450; margin-top: 1px; }
+  .field {
+    margin: 0 4px 8px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--outline);
+    background: var(--card);
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--ink);
+    outline: none;
+  }
+  .field input:focus { border-color: var(--orange-line); }
+  .notice {
+    margin: 0 4px 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(74, 111, 165, .10);
+    color: var(--oss);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  html[data-theme="dark"] .notice { color: #9DB9DE; }
+  .ok-line {
+    margin: 0 4px 10px;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--jade);
+    display: none;
+  }
+  .ok-line.show { display: block; }
+
+  /* Toggle switch */
+  .switch {
+    width: 38px; height: 22px;
+    border-radius: 999px;
+    background: var(--track);
+    border: 0;
+    position: relative;
+    cursor: pointer;
+    flex: none;
+    transition: background .18s;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    transition: left .18s;
+  }
+  .switch.on { background: var(--orange); }
+  .switch.on::after { left: 18px; }
+
+  /* Transfer task cards */
+  .task-card {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--outline);
+    margin-bottom: 6px;
+  }
+  .task-card.error {
+    border-color: rgba(157, 75, 62, .45);
+    background: rgba(157, 75, 62, .07);
+  }
+  .task-card.done { opacity: .75; }
+  .task-card .route { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .task-card .err { font-size: 10.5px; color: var(--cinnabar); margin-top: 1px; }
+  .progress {
+    height: 3px;
+    background: var(--track);
+    border-radius: 99px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .progress > div {
+    height: 100%;
+    background: var(--orange);
+    transition: width .15s linear;
+  }
+  .task-actions { display: flex; gap: 4px; }
+  .task-actions .tool { height: 24px; padding: 0 8px; font-size: 10.5px; }
+
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(30, 25, 20, .92);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: .2s;
+    z-index: 50;
+    white-space: nowrap;
+    pointer-events: none;
+    max-width: 88%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Desktop extras */
+  .mobile-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .desktop-shell {
+    display: none;
+    height: 100%;
+    grid-template-columns: 220px 1fr;
+    min-height: 0;
+  }
+  .device.desktop .desktop-shell { display: grid; }
+  .device.desktop .mobile-shell { display: none; }
+  .device.desktop .drawer { display: none; }
+  .side {
+    border-right: 1px solid var(--line);
+    background: var(--card);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side .drawer-head { padding-top: 12px; }
+  .side .disk-list { overflow: auto; }
+  .desk-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .desk-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .desk-top .title { font-size: 13px; font-weight: 700; }
+  .desk-top .sub { font-size: 11px; color: var(--muted); }
+  .desk-panes {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .legend {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    width: 268px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    z-index: 5;
+  }
+  .legend strong { color: var(--ink); display: block; margin-bottom: 4px; font-size: 12px; }
+  .legend kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--hover);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+  @media (max-width: 900px) {
+    .legend { display: none; }
+    .studio-bar .note { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="studio-bar">
+    <h1>闪传 · 紧凑互传设计稿</h1>
+    <span class="hint">可交互原型 · 纸墨 + 亮橙 · 密度收敛</span>
+    <div class="spacer"></div>
+    <button class="tool" id="themeBtn" title="切换浅色 / 深色">🌙 深色</button>
+    <div class="seg" id="deviceSeg">
+      <button class="active" data-device="phone">手机竖屏</button>
+      <button data-device="landscape">手机横屏</button>
+      <button data-device="desktop">桌面</button>
+    </div>
+    <span class="note">全部控件可点：点按多选、双击进文件夹、拖到对面栏即传（模拟传输引擎）。</span>
+  </div>
+
+  <div class="stage">
+    <div class="device phone" id="device">
+      <div class="screen" id="screen">
+        <!-- Mobile shell -->
+        <div class="mobile-shell">
+          <div class="status">
+            <span>9:41</span>
+            <span>●●● 5G ▮▮▮</span>
+          </div>
+          <div class="app">
+            <div class="topbar">
+              <button class="icon-btn" id="menuBtn" title="盘列表">☰</button>
+              <div class="title-block">
+                <div class="name"><span id="currentDiskName">本机</span></div>
+                <div class="crumbs" id="crumbs"></div>
+              </div>
+              <button class="icon-btn" id="splitToggle" title="展开对面栏">⧉</button>
+              <button class="icon-btn badge" data-count="0" id="xferBtn" title="传输">⇅</button>
+            </div>
+
+            <div class="disk-chip-row" id="chipRow"></div>
+
+            <div class="toolbar">
+              <div class="search">⌕ <input id="searchInput" placeholder="搜索当前文件夹" /></div>
+              <button class="tool" id="sortBtn">排序</button>
+              <button class="tool" id="viewBtn" title="列表 / 网格">▦</button>
+              <button class="tool" id="moreBtn">⋯</button>
+            </div>
+
+            <div class="panes" id="panes">
+              <div class="pane primary" id="paneA">
+                <div class="pane-head">
+                  <span class="pane-tag">浏览</span>
+                  <strong id="paneATitle">本机</strong>
+                  <span class="grow"></span>
+                  <span id="paneAMeta"></span>
+                </div>
+                <div class="file-list" id="listA"></div>
+                <div class="selection-bar" id="selBar">
+                  <span class="count" id="selCount">已选 0 项</span>
+                  <span class="grow" id="selSize"></span>
+                  <button class="btn ghost" id="selClear">取消</button>
+                  <button class="btn danger" id="selDel">删除</button>
+                  <button class="btn primary" id="selSend">发送</button>
+                </div>
+              </div>
+
+              <div class="split-rail" id="splitRail">
+                <span class="rail-text">↓ 发送到对面 · 松手即传</span>
+                <span class="grip">⋮⋮</span>
+                <span class="close-x" id="closeSplit">收起 ✕</span>
+              </div>
+
+              <div class="pane peer peer-drop" id="paneB">
+                <div class="pane-head">
+                  <span class="pane-tag">目标</span>
+                  <strong id="paneBTitle">备份 OSS</strong>
+                  <span class="grow"></span>
+                  <button class="tool" id="peerDiskPick" style="height:22px;padding:0 6px;">换盘</button>
+                </div>
+                <div class="drop-label">松手复制到此</div>
+                <div class="file-list" id="listB"></div>
+                <div class="pane-foot" id="peerFoot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop shell -->
+        <div class="desktop-shell">
+          <aside class="side">
+            <div class="drawer-head">
+              <div class="brand">闪</div>
+              <div>
+                <div class="t">闪传</div>
+                <div class="s">多源统一管理</div>
+              </div>
+            </div>
+            <div class="section-label">我的盘</div>
+            <div class="disk-list" id="deskDisks"></div>
+            <div class="drawer-foot">
+              <button class="accent" id="deskAdd">＋ 添加盘</button>
+              <button id="deskSettings">设置</button>
+            </div>
+          </aside>
+          <div class="desk-main">
+            <div class="desk-top">
+              <div>
+                <div class="title">双栏互传</div>
+                <div class="sub">左源右目标 · 拖拽或发送 · 紧凑工具栏</div>
+              </div>
+              <div style="flex:1"></div>
+              <div class="search" style="max-width:220px">⌕ <input id="deskSearch" placeholder="搜索当前文件夹" /></div>
+              <button class="icon-btn badge" data-count="0" id="deskXfer" title="传输">⇅</button>
+            </div>
+            <div class="desk-panes" id="deskPanes"></div>
+          </div>
+        </div>
+
+        <div class="drawer-mask" id="drawerMask"></div>
+        <aside class="drawer" id="drawer">
+          <div class="drawer-head">
+            <div class="brand">闪</div>
+            <div>
+              <div class="t">闪传</div>
+              <div class="s">选择一个盘浏览</div>
+            </div>
+          </div>
+          <div class="section-label">我的盘</div>
+          <div id="drawerDisks"></div>
+          <div class="drawer-foot">
+            <button class="accent" id="addDiskBtn">＋ 添加盘</button>
+            <button id="shareBtn">共享本机…</button>
+            <button id="settingsBtn">设置</button>
+          </div>
+        </aside>
+
+        <div class="sheet-mask" id="sheetMask"></div>
+
+        <div class="sheet" id="sendSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title" id="sendTitle">发送 0 个文件到…</div>
+          <div class="seg-inline" id="sendModeSeg">
+            <button class="active" data-mode="copy">复制</button>
+            <button data-mode="move">移动</button>
+          </div>
+          <div class="sheet-body" id="sendTargets"></div>
+        </div>
+
+        <div class="sheet" id="xferSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title"><span id="xferTitle">传输</span><span class="sub" id="xferSub"></span><span style="flex:1"></span><button class="btn ghost" id="clearDone" style="display:none">清除已完成</button></div>
+          <div class="sheet-body" id="xferBody"></div>
+        </div>
+
+        <div class="sheet" id="addDiskSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">添加盘 · 阿里云 OSS</div>
+          <div class="sheet-body">
+            <div class="notice">建议用 RAM 子账号 + 仅目标 Bucket 的最小授权，避免主账号密钥风险。密钥只保存在本机安全存储。</div>
+            <div class="field"><label>昵称</label><input id="akName" placeholder="例如：我的备份盘" /></div>
+            <div class="field"><label>Endpoint</label><input id="akEndpoint" placeholder="oss-cn-hangzhou.aliyuncs.com" /></div>
+            <div class="field"><label>Bucket</label><input id="akBucket" placeholder="my-backup" /></div>
+            <div class="field"><label>AccessKey ID</label><input id="akId" placeholder="LTAI…" /></div>
+            <div class="field"><label>AccessKey Secret</label><input id="akSecret" type="password" placeholder="••••••••" /></div>
+            <div class="ok-line" id="akOk">✓ 连接成功，鉴权通过</div>
+            <div style="display:flex;gap:8px;margin:2px 4px 4px;">
+              <button class="btn ghost" id="akTest" style="border:1px solid var(--outline)">测试连接</button>
+              <span style="flex:1"></span>
+              <button class="btn primary" id="akAdd">添加</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet" id="shareSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">共享本机</div>
+          <div class="sheet-body">
+            <div class="form-row">
+              <div>
+                <div>状态</div>
+                <div class="s" id="shareState">未共享</div>
+              </div>
+              <button class="btn primary" id="shareToggle">开始共享</button>
+            </div>
+            <div id="shareDetail" style="display:none">
+              <div class="form-row">
+                <div>
+                  <div>地址</div>
+                  <div class="s">&lt;本机局域网 IP&gt;:49110 · 同网段可发现</div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <div>访问令牌</div>
+                  <div class="s">6 位数字 · 在对端输入后建立连接（原型不落真实值）</div>
+                </div>
+                <span style="font-family:var(--mono);letter-spacing:3px;color:var(--muted)">••••••</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet" id="settingsSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">设置</div>
+          <div class="sheet-body">
+            <div class="section-label" style="padding-left:8px">外观</div>
+            <div class="seg-inline" id="themeSeg" style="margin:0 4px 10px">
+              <button class="active" data-theme="light">浅色</button>
+              <button data-theme="dark">深色</button>
+            </div>
+            <div class="section-label" style="padding-left:8px">传输偏好</div>
+            <div class="form-row">
+              <div>
+                <div>仅 Wi-Fi 传输</div>
+                <div class="s">避免蜂窝流量与 OSS 下行费用（仅移动端）</div>
+              </div>
+              <button class="switch" id="swWifi"></button>
+            </div>
+            <div class="form-row">
+              <div>
+                <div>移动网络前确认</div>
+                <div class="s">走流量前弹窗提示预估用量</div>
+              </div>
+              <button class="switch on" id="swCellular"></button>
+            </div>
+            <div class="section-label" style="padding-left:8px">关于</div>
+            <div class="form-row"><div>闪传 SDisk · 设计原型</div><div class="s">mockup v2</div></div>
+          </div>
+        </div>
+
+        <div class="sheet" id="confirmSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title" id="confirmTitle">确认</div>
+          <div class="sheet-body">
+            <div class="s" id="confirmMsg" style="font-size:12px;color:var(--muted);padding:0 4px 12px;line-height:1.6"></div>
+            <div style="display:flex;gap:8px;margin:0 4px 4px">
+              <button class="btn ghost" id="confirmCancel" style="border:1px solid var(--outline)">取消</button>
+              <span style="flex:1"></span>
+              <button class="btn danger" id="confirmOk">删除</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-mask" id="menuMask"></div>
+        <div class="menu" id="menu"></div>
+
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <strong>怎么试</strong>
+    1. 点文件多选 →「发送」选目标，传输卡实时推进<br/>
+    2. 双击文件夹进入，面包屑可回跳；搜索 / 排序 / 网格均可点<br/>
+    3. 拖拽文件到对面栏（橙色虚线落点）松手即传<br/>
+    4. 抽屉里点离线的「旧手机」可模拟重连；发到离线盘会得到可操作错误卡<br/>
+    5. 右上角切换深色 / 横屏 / 桌面，双栏在桌面与横屏常驻
+  </div>
+<script>
+// ---------------- Mock data layer ----------------
+const MB = 1024 * 1024, KB = 1024;
+function F(name, type, bytes, t) { return { name, type, bytes, t }; } // t = minutes ago
+
+const disks = [
+  { id: 'local', name: '本机', sub: '本机', color: 'var(--local)', av: '本', online: true, kind: 'local' },
+  { id: 'oss', name: '备份 OSS', sub: '阿里云 OSS · backup', color: 'var(--oss)', av: '云', online: true, kind: 'oss' },
+  { id: 'lan', name: '客厅 Mac', sub: '局域网 · 我连入 ↘', color: 'var(--lan)', av: '网', online: true, kind: 'lan' },
+  { id: 'bt', name: '旧手机', sub: '蓝牙通道 · 我连入 ↘', color: 'var(--bt)', av: '蓝', online: false, kind: 'bt' },
+];
+
+const trees = {
+  local: {
+    '/': [
+      F('Documents', 'folder', 0, 4320), F('图片', 'folder', 0, 2880),
+      F('视频', 'folder', 0, 10080), F('下载', 'folder', 0, 300),
+      F('笔记.md', 'doc', 12 * KB, 551), F('.DS_Store', 'other', 6 * KB, 20000),
+      F('.env.local', 'other', 820, 9000),
+    ],
+    '/Documents': [
+      F('分享', 'folder', 0, 1300), F('合同扫描.pdf', 'pdf', 3.1 * MB, 5000),
+      F('报销单.xlsx', 'doc', 86 * KB, 8000),
+    ],
+    '/Documents/分享': [
+      F('设计说明.pdf', 'pdf', 2.4 * MB, 1300), F('封面.png', 'img', 1.1 * MB, 1378),
+      F('样片', 'folder', 0, 4320), F('会议录音.m4a', 'aud', 18.4 * MB, 7200),
+      F('素材包.zip', 'zip', 109 * MB, 11000), F('笔记.md', 'doc', 12 * KB, 189),
+      F('导出.csv', 'other', 840 * KB, 220),
+    ],
+    '/Documents/分享/样片': [
+      F('DSC_0081.jpg', 'img', 4.8 * MB, 4400), F('DSC_0082.jpg', 'img', 5.1 * MB, 4400),
+      F('预告.mp4', 'vid', 62 * MB, 4400),
+    ],
+    '/图片': [F('旅行', 'folder', 0, 15000), F('截图_0721.png', 'img', 680 * KB, 90)],
+    '/视频': [F('vlog_粗剪.mp4', 'vid', 1.2 * 1024 * MB, 20000)],
+    '/下载': [F('flutter_sdk.zip', 'zip', 980 * MB, 300), F('字体包.zip', 'zip', 44 * MB, 4000)],
+  },
+  oss: {
+    '/': [F('2026', 'folder', 0, 7200), F('archive', 'folder', 0, 11000), F('readme.txt', 'doc', 2 * KB, 1300)],
+    '/2026': [F('07', 'folder', 0, 200), F('06', 'folder', 0, 44000)],
+    '/archive': [F('old_site.zip', 'zip', 340 * MB, 90000)],
+  },
+  lan: {
+    '/': [F('电影', 'folder', 0, 20000), F('接收文件', 'folder', 0, 60), F('backup.img', 'other', 4.2 * 1024 * MB, 60000)],
+    '/接收文件': [F('封面.png', 'img', 1.1 * MB, 55)],
+  },
+  bt: { '/': [F('DCIM', 'folder', 0, 99999), F('通讯录.vcf', 'other', 240 * KB, 99999)] },
+};
+
+// ---------------- State ----------------
+const state = {
+  device: 'phone', split: false,
+  A: { disk: 'local', path: '/Documents/分享' },
+  B: { disk: 'oss', path: '/' },
+  selected: new Set(),     // file names in pane A
+  query: '', sort: 'name', showHidden: false, view: 'list',
+  sendMode: 'copy',
+  openSheet: null,
+  tasks: [], taskSeq: 1,
+  sharing: false,
+  probing: new Set(),
+};
+let currentListA = [];
+let confirmAction = null;
+
+// ---------------- DOM ----------------
+const $ = id => document.getElementById(id);
+const device = $('device'), listA = $('listA'), listB = $('listB');
+const selBar = $('selBar'), toast = $('toast'), screenEl = $('screen');
+const panesEl = $('panes');
+
+// ---------------- Helpers ----------------
+function diskById(id) { return disks.find(d => d.id === id); }
+function fmtSize(b) {
+  if (!b) return '';
+  if (b < KB) return b + ' B';
+  if (b < MB) return (b / KB).toFixed(b < 100 * KB ? 0 : 1).replace(/\.0$/, '') + ' KB';
+  if (b < 1024 * MB) return (b / MB).toFixed(1).replace(/\.0$/, '') + ' MB';
+  return (b / 1024 / MB).toFixed(2).replace(/\.?0+$/, '') + ' GB';
+}
+function tLabel(t) {
+  if (t < 1) return '刚刚';
+  if (t < 60) return Math.floor(t) + ' 分钟前';
+  if (t < 1440) return Math.floor(t / 60) + ' 小时前';
+  if (t < 2880) return '昨天';
+  if (t < 10080) return Math.floor(t / 1440) + ' 天前';
+  return '更早';
+}
+function joinPath(base, name) { return base === '/' ? '/' + name : base + '/' + name; }
+function filesFor(diskId, path) { return (trees[diskId] && trees[diskId][path]) || []; }
+
+function viewFiles(pane, query) {
+  let list = filesFor(pane.disk, pane.path).slice();
+  if (!state.showHidden) list = list.filter(f => !f.name.startsWith('.'));
+  if (query) { const q = query.toLowerCase(); list = list.filter(f => f.name.toLowerCase().includes(q)); }
+  const cmp = {
+    name: (a, b) => a.name.localeCompare(b.name, 'zh'),
+    size: (a, b) => b.bytes - a.bytes,
+    time: (a, b) => a.t - b.t,
+  }[state.sort];
+  list.sort((a, b) => (a.type === 'folder' ? 0 : 1) - (b.type === 'folder' ? 0 : 1) || cmp(a, b));
+  return list;
+}
+
+function toastMsg(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+// ---------------- Renderers ----------------
+function renderChips() {
+  $('chipRow').innerHTML = disks.map(d => `
+    <button class="disk-chip ${d.id === state.A.disk ? 'active' : ''} ${d.online ? '' : 'off'}" data-id="${d.id}">
+      <span class="av" style="background:${d.color}">${d.av}</span>
+      ${d.name}
+      <span class="dot"></span>
+    </button>`).join('');
+  $('chipRow').querySelectorAll('.disk-chip').forEach(el => {
+    el.onclick = () => pickDisk(el.dataset.id, 'A');
+  });
+}
+
+function renderDiskCards(targetId) {
+  const el = $(targetId);
+  el.innerHTML = disks.map(d => `
+    <div class="disk-card ${d.id === state.A.disk ? 'active' : ''} ${d.online ? '' : 'off'}" data-id="${d.id}">
+      <div class="av" style="background:${d.color}">${d.av}</div>
+      <div>
+        <div class="n">${d.name}</div>
+        <div class="s">${state.probing.has(d.id) ? '重连中…' : (d.online ? d.sub : '离线 · 轻点重连')}</div>
+      </div>
+      <span style="width:7px;height:7px;border-radius:50%;background:${d.online ? 'var(--jade)' : '#B5ADA3'}"></span>
+    </div>`).join('');
+  el.querySelectorAll('.disk-card').forEach(card => {
+    card.onclick = () => {
+      const d = diskById(card.dataset.id);
+      if (!d.online && !state.probing.has(d.id)) { probeDisk(d); return; }
+      if (!d.online) return;
+      pickDisk(d.id, 'A');
+      closeDrawer();
+    };
+  });
+}
+
+function pickDisk(id, paneName) {
+  const pane = paneName === 'A' ? state.A : state.B;
+  if (pane.disk === id) return;
+  pane.disk = id; pane.path = '/';
+  if (paneName === 'A') { state.selected.clear(); state.query = ''; $('searchInput').value = ''; $('deskSearch').value = ''; }
+  renderAll();
+}
+
+function probeDisk(d) {
+  state.probing.add(d.id);
+  renderAll();
+  toastMsg(`正在重连 ${d.name}…`);
+  setTimeout(() => {
+    state.probing.delete(d.id);
+    d.online = true;
+    renderAll();
+    toastMsg(`${d.name} 已重连`);
+  }, 1100);
+}
+
+function renderCrumbs() {
+  const d = diskById(state.A.disk);
+  const parts = state.A.path.split('/').filter(Boolean);
+  let html = `<span class="crumb ${parts.length ? '' : 'cur'}" data-p="/">${d.name}</span>`;
+  parts.forEach((p, i) => {
+    const full = '/' + parts.slice(0, i + 1).join('/');
+    const cur = i === parts.length - 1;
+    html += `<span>›</span><span class="crumb ${cur ? 'cur' : ''}" data-p="${full}">${p}</span>`;
+  });
+  $('crumbs').innerHTML = html;
+  $('crumbs').querySelectorAll('.crumb').forEach(c => {
+    c.onclick = () => {
+      if (c.dataset.p === state.A.path) return;
+      state.A.path = c.dataset.p;
+      state.selected.clear();
+      renderAll();
+    };
+  });
+}
+
+function fileIcon(f) { return f.type === 'folder' ? '📁' : f.type.toUpperCase().slice(0, 3); }
+function metaOf(f) {
+  return f.type === 'folder' ? '文件夹 · ' + tLabel(f.t) : fmtSize(f.bytes) + ' · ' + tLabel(f.t);
+}
+
+function rowHTML(f, i, paneName) {
+  const sel = paneName === 'A' && state.selected.has(f.name) ? 'selected' : '';
+  const enter = f.type === 'folder' ? '<button class="enter" title="打开">›</button>' : '';
+  return `
+    <div class="file-row ${f.type === 'folder' ? 'folder' : ''} ${sel}" data-i="${i}" ${paneName === 'A' ? 'draggable="true"' : ''}>
+      <div class="check">✓</div>
+      <div class="ftype ${f.type}">${fileIcon(f)}</div>
+      <div class="fname">
+        <div class="n">${f.name}</div>
+        <div class="m">${metaOf(f)}</div>
+      </div>
+      <div class="fmeta">${f.type === 'folder' ? '' : fmtSize(f.bytes)}</div>
+      ${enter}
+    </div>`;
+}
+
+function renderPaneA() {
+  currentListA = viewFiles(state.A, state.query);
+  $('paneAMeta').textContent = currentListA.length + ' 项';
+  listA.classList.toggle('grid', state.view === 'grid');
+  $('viewBtn').classList.toggle('on', state.view === 'grid');
+  if (!currentListA.length) {
+    listA.innerHTML = `<div class="empty-tip">${state.query ? '没有匹配「' + state.query + '」的文件' : '空文件夹<br/>可从对面栏拖文件过来'}</div>`;
+    return;
+  }
+  listA.innerHTML = currentListA.map((f, i) => rowHTML(f, i, 'A')).join('');
+  listA.querySelectorAll('.file-row').forEach(row => {
+    const f = currentListA[+row.dataset.i];
+    row.onclick = () => {
+      if (state.selected.has(f.name)) state.selected.delete(f.name); else state.selected.add(f.name);
+      renderSelBar();
+      row.classList.toggle('selected');
+    };
+    row.ondblclick = () => { if (f.type === 'folder') enterFolder('A', f.name); };
+    const enterBtn = row.querySelector('.enter');
+    if (enterBtn) enterBtn.onclick = e => { e.stopPropagation(); enterFolder('A', f.name); };
+    row.ondragstart = e => {
+      if (!state.selected.has(f.name)) {
+        state.selected.clear(); state.selected.add(f.name);
+        renderSelBar(); renderPaneA();
+      }
+      e.dataTransfer.setData('text/plain', 'sdisk-drag');
+      e.dataTransfer.effectAllowed = 'copy';
+      setTimeout(() => row.classList.add('dragging'), 0);
+    };
+    row.ondragend = () => { row.classList.remove('dragging'); $('paneB').classList.remove('hot'); };
+  });
+}
+
+function ghostTasksForB() {
+  return state.tasks.filter(t => t.state === 'running' && t.to === state.B.disk && t.toPath === state.B.path);
+}
+
+function renderPaneB() {
+  const ghosts = ghostTasksForB();
+  const list = viewFiles(state.B, '');
+  let html = ghosts.map(t => `
+    <div class="file-row ghost">
+      <div class="check" style="border-style:dashed"></div>
+      <div class="ftype ${t.ftype}">${fileIcon(t)}</div>
+      <div class="fname">
+        <div class="n">${t.name}</div>
+        <div class="m" data-ghost="${t.id}">正在写入 · ${Math.floor(t.progress / t.bytes * 100)}%</div>
+      </div>
+      <div class="fmeta">${fmtSize(t.bytes)}</div>
+    </div>`).join('');
+  html += list.map((f, i) => rowHTML(f, i, 'B')).join('');
+  if (!list.length && !ghosts.length) html = '<div class="empty-tip">空文件夹</div>';
+  listB.innerHTML = html;
+  listB.querySelectorAll('.file-row:not(.ghost)').forEach(row => {
+    const f = list[+row.dataset.i];
+    if (f.type === 'folder') row.onclick = () => enterFolder('B', f.name);
+    else row.onclick = () => toastMsg('目标栏 · ' + f.name);
+  });
+  const d = diskById(state.B.disk);
+  $('paneBTitle').textContent = d.name + (state.B.path !== '/' ? ' · ' + state.B.path : '');
+  const foot = $('peerFoot');
+  if (d.kind === 'oss') { foot.textContent = 'ⓘ OSS 下行计费 · 复制默认，不删源'; foot.classList.add('show'); }
+  else if (d.kind === 'bt') { foot.textContent = 'ⓘ 蓝牙通道 · 建议单批 <50MB'; foot.classList.add('show'); }
+  else foot.classList.remove('show');
+}
+
+function enterFolder(paneName, name) {
+  const pane = paneName === 'A' ? state.A : state.B;
+  const next = joinPath(pane.path, name);
+  if (!trees[pane.disk][next]) { toastMsg('（原型未准备该目录数据）'); return; }
+  pane.path = next;
+  if (paneName === 'A') state.selected.clear();
+  renderAll();
+}
+
+function renderSelBar() {
+  const n = state.selected.size;
+  selBar.classList.toggle('show', n > 0);
+  $('selCount').textContent = `已选 ${n} 项`;
+  let total = 0, known = 0;
+  state.selected.forEach(name => {
+    const f = currentListA.find(x => x.name === name);
+    if (f && f.bytes) { total += f.bytes; known++; }
+  });
+  $('selSize').textContent = known ? '合计 ' + fmtSize(total) : '';
+}
+
+function renderBadge() {
+  const n = state.tasks.filter(t => ['queued', 'running', 'paused'].includes(t.state)).length;
+  $('xferBtn').dataset.count = n;
+  $('deskXfer').dataset.count = n;
+}
+
+function renderAll() {
+  const d = diskById(state.A.disk);
+  $('currentDiskName').textContent = d.name;
+  $('paneATitle').textContent = d.name;
+  renderCrumbs();
+  renderChips();
+  renderDiskCards('drawerDisks');
+  renderDiskCards('deskDisks');
+  renderPaneA();
+  renderPaneB();
+  renderSelBar();
+  renderBadge();
+  if (state.openSheet === 'xferSheet') renderXfer();
+}
+
+// ---------------- Split / device ----------------
+function setSplit(open) {
+  state.split = open;
+  device.classList.toggle('split', open || state.device === 'desktop');
+  $('splitToggle').classList.toggle('on', open);
+}
+
+function setDevice(mode) {
+  state.device = mode;
+  device.classList.remove('phone', 'landscape', 'desktop', 'split');
+  if (mode === 'desktop') {
+    device.classList.add('desktop');
+    $('deskPanes').appendChild(panesEl);
+  } else {
+    device.classList.add('phone');
+    if (mode === 'landscape') device.classList.add('landscape');
+    document.querySelector('.mobile-shell .app').appendChild(panesEl);
+  }
+  setSplit(mode !== 'phone' ? true : state.split);
+}
+
+// ---------------- Drawer / sheets / menu ----------------
+function openDrawer() { $('drawer').classList.add('open'); $('drawerMask').classList.add('open'); }
+function closeDrawer() { $('drawer').classList.remove('open'); $('drawerMask').classList.remove('open'); }
+function openSheet(id) {
+  closeMenu();
+  $('sheetMask').classList.add('open');
+  $(id).classList.add('open');
+  state.openSheet = id;
+  if (id === 'xferSheet') renderXfer();
+}
+function closeSheets() {
+  $('sheetMask').classList.remove('open');
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
+  state.openSheet = null;
+}
+
+function showMenu(anchor, items) {
+  const menu = $('menu'), mask = $('menuMask');
+  menu.innerHTML = items.map((it, i) => it.sep
+    ? '<div class="sep"></div>'
+    : `<button class="mi ${it.danger ? 'danger' : ''}" data-i="${i}"><span class="tick">${it.checked ? '✓' : ''}</span>${it.label}</button>`
+  ).join('');
+  menu.querySelectorAll('.mi').forEach(btn => {
+    btn.onclick = () => { closeMenu(); items[+btn.dataset.i].fn && items[+btn.dataset.i].fn(); };
+  });
+  const sr = screenEl.getBoundingClientRect();
+  const ar = anchor.getBoundingClientRect();
+  menu.style.top = Math.min(ar.bottom - sr.top + 4, sr.height - menu.offsetHeight - 12) + 'px';
+  menu.style.right = Math.max(sr.right - ar.right, 8) + 'px';
+  menu.classList.add('open'); mask.classList.add('open');
+}
+function closeMenu() { $('menu').classList.remove('open'); $('menuMask').classList.remove('open'); }
+
+// ---------------- Selection actions ----------------
+function openSendSheet() {
+  if (!state.selected.size) { toastMsg('先选择要发送的文件'); return; }
+  const n = state.selected.size;
+  $('sendTitle').textContent = `发送 ${n} 个文件到…`;
+  $('sendTargets').innerHTML = disks.filter(d => d.id !== state.A.disk).map(d => `
+    <div class="target-row" data-id="${d.id}">
+      <div class="av" style="width:28px;height:28px;border-radius:8px;background:${d.color};color:#fff;display:grid;place-items:center;font-size:12px">${d.av}</div>
+      <div>
+        <div class="n">${d.name}</div>
+        <div class="s">${d.online ? ({
+          oss: 'OSS · 计费下行', lan: '局域网 · 免流量', bt: '蓝牙 · 建议 <50MB', local: '本机'
+        }[d.kind]) : '离线 · 发送将报错（演示错误卡）'}</div>
+      </div>
+      <span style="color:var(--muted);font-size:12px">›</span>
+    </div>`).join('') + `
+    <div class="target-row" id="openSplitFromSheet" style="margin-top:6px;border:1px dashed var(--orange-line);background:var(--orange-soft)">
+      <div style="width:28px;height:28px;border-radius:8px;background:var(--orange);color:#fff;display:grid;place-items:center">⧉</div>
+      <div>
+        <div class="n">展开对面栏发送</div>
+        <div class="s">竖屏上下 / 横屏左右，拖到目标目录</div>
+      </div>
+    </div>`;
+  $('sendTargets').querySelectorAll('.target-row[data-id]').forEach(row => {
+    row.onclick = () => {
+      state.B.disk = row.dataset.id; state.B.path = '/';
+      startSend(state.B.disk, state.B.path);
+    };
+  });
+  $('openSplitFromSheet').onclick = () => {
+    closeSheets(); setSplit(true);
+    toastMsg('已展开对面栏，拖到目标即可');
+  };
+  openSheet('sendSheet');
+}
+
+function askDelete() {
+  if (!state.selected.size) return;
+  const n = state.selected.size;
+  $('confirmTitle').textContent = `永久删除 ${n} 项？`;
+  $('confirmMsg').textContent = '将从当前盘中永久删除，远程盘与 OSS 删除不可恢复。移动语义先写后删，删除则立即生效。';
+  confirmAction = () => {
+    const dir = trees[state.A.disk][state.A.path];
+    trees[state.A.disk][state.A.path] = dir.filter(f => !state.selected.has(f.name));
+    state.selected.clear();
+    renderAll();
+    toastMsg(`已删除 ${n} 项（模拟）`);
+  };
+  openSheet('confirmSheet');
+}
+
+// ---------------- Transfer engine (simulated) ----------------
+function startSend(dstId, dstPath) {
+  const dst = diskById(dstId);
+  const names = [...state.selected];
+  if (!names.length) { toastMsg('先选择要发送的文件'); return; }
+  const mode = state.sendMode;
+  names.forEach(name => {
+    const f = currentListA.find(x => x.name === name) || F(name, 'other', 1.4 * MB, 0);
+    const t = {
+      id: state.taskSeq++, name: f.name, ftype: f.type,
+      bytes: f.bytes || Math.round(1.4 * MB),
+      from: state.A.disk, fromPath: state.A.path,
+      to: dstId, toPath: dstPath, mode,
+      state: 'queued', progress: 0, speed: 0,
+      errMsg: '', errKind: '',
+    };
+    if (!dst.online) {
+      t.state = 'error'; t.errKind = 'network';
+      t.errMsg = '对端离线 · 连接失败，请先重连';
+    }
+    state.tasks.push(t);
+  });
+  state.selected.clear();
+  closeSheets();
+  renderAll();
+  toastMsg(dst.online ? `已开始${mode === 'move' ? '移动' : '复制'} ${names.length} 项 → ${dst.name}` : `${dst.name} 离线，已生成错误任务`);
+  pump();
+}
+
+function pump() {
+  if (state.tasks.some(t => t.state === 'running')) return;
+  const next = state.tasks.find(t => t.state === 'queued');
+  if (next) {
+    next.state = 'running';
+    next.speed = (5 + Math.random() * 9) * MB;
+    renderAll();
+  }
+}
+
+setInterval(() => {
+  const running = state.tasks.filter(t => t.state === 'running');
+  if (!running.length) return;
+  let changed = false;
+  running.forEach(t => {
+    t.speed = Math.max(2 * MB, Math.min(16 * MB, t.speed + (Math.random() - .5) * 2 * MB));
+    t.progress = Math.min(t.bytes, t.progress + t.speed * 0.15);
+    const pct = Math.floor(t.progress / t.bytes * 100);
+    const ghost = document.querySelector(`[data-ghost="${t.id}"]`);
+    if (ghost) ghost.textContent = `正在写入 · ${pct}%`;
+    if (t.progress >= t.bytes) {
+      t.state = 'done'; changed = true;
+      if (t.mode === 'move' && trees[t.from] && trees[t.from][t.fromPath]) {
+        trees[t.from][t.fromPath] = trees[t.from][t.fromPath].filter(f => f.name !== t.name);
+      }
+      if (!filesFor(t.to, t.toPath).some(f => f.name === t.name)) {
+        (trees[t.to][t.toPath] = trees[t.to][t.toPath] || []).push(F(t.name, t.ftype, t.bytes, 0));
+      }
+      toastMsg(`已完成 · ${t.name} → ${diskById(t.to).name}`);
+    }
+  });
+  if (state.openSheet === 'xferSheet') renderXfer();
+  if (changed) { renderAll(); pump(); } else renderBadge();
+}, 150);
+
+function aggSpeed() {
+  return state.tasks.filter(t => t.state === 'running').reduce((s, t) => s + t.speed, 0);
+}
+
+function renderXfer() {
+  const order = { running: 0, paused: 0, queued: 1, error: 2, done: 3 };
+  const list = state.tasks.slice().sort((a, b) => order[a.state] - order[b.state] || b.id - a.id);
+  const active = state.tasks.filter(t => ['queued', 'running', 'paused'].includes(t.state)).length;
+  $('xferTitle').textContent = `传输 · ${active} 项进行中`;
+  $('xferSub').textContent = active ? `共 ${state.tasks.length} 项 · ${fmtSize(aggSpeed())}/s` : (state.tasks.length ? '全部结束' : '');
+  $('clearDone').style.display = state.tasks.some(t => t.state === 'done') ? '' : 'none';
+  if (!list.length) {
+    $('xferBody').innerHTML = '<div class="empty-tip">暂无传输任务<br/>选择文件后点「发送」</div>';
+    return;
+  }
+  $('xferBody').innerHTML = list.map(t => {
+    const route = `${diskById(t.from).name} → ${diskById(t.to).name}`;
+    let status = '', actions = '', extra = '';
+    if (t.state === 'running') {
+      const pct = Math.floor(t.progress / t.bytes * 100);
+      status = `${route} · ${fmtSize(t.speed)}/s · ${pct}%`;
+      extra = `<div class="progress"><div style="width:${pct}%"></div></div>`;
+      actions = `<button class="tool" data-act="pause">暂停</button><button class="tool" data-act="cancel">取消</button>`;
+    } else if (t.state === 'paused') {
+      status = `${route} · 已暂停 ${Math.floor(t.progress / t.bytes * 100)}%`;
+      extra = `<div class="progress"><div style="width:${Math.floor(t.progress / t.bytes * 100)}%"></div></div>`;
+      actions = `<button class="tool" data-act="resume">继续</button><button class="tool" data-act="cancel">取消</button>`;
+    } else if (t.state === 'queued') {
+      status = `${route} · 排队中`;
+      actions = `<button class="tool" data-act="cancel">取消</button>`;
+    } else if (t.state === 'error') {
+      status = route;
+      extra = `<div class="err">⚠ ${t.errMsg}</div>`;
+      actions = `<button class="tool" data-act="retry">重试</button><button class="tool" data-act="cancel">移除</button>`;
+    } else {
+      status = `已完成 · ${fmtSize(t.bytes)} → ${diskById(t.to).name}`;
+      actions = `<span style="color:var(--jade);font-weight:700">✓</span>`;
+    }
+    return `<div class="task-card ${t.state === 'error' ? 'error' : ''} ${t.state === 'done' ? 'done' : ''}" data-id="${t.id}">
+      <div class="ftype ${t.ftype}" style="width:28px;height:28px;border-radius:8px;">${fileIcon(t)}</div>
+      <div>
+        <div class="n" style="font-size:13px;font-weight:650">${t.name}</div>
+        <div class="route">${status}</div>
+        ${extra}
+      </div>
+      <div class="task-actions">${actions}</div>
+    </div>`;
+  }).join('');
+  $('xferBody').querySelectorAll('.task-card').forEach(card => {
+    const t = state.tasks.find(x => x.id === +card.dataset.id);
+    card.querySelectorAll('[data-act]').forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.act;
+        if (act === 'pause') t.state = 'paused';
+        if (act === 'resume') { t.state = 'queued'; pump(); }
+        if (act === 'cancel') state.tasks = state.tasks.filter(x => x.id !== t.id);
+        if (act === 'retry') {
+          if (!diskById(t.to).online) { toastMsg('对端仍离线，请先在盘列表重连'); return; }
+          t.state = 'queued'; t.errMsg = ''; pump();
+        }
+        renderXfer(); renderBadge();
+      };
+    });
+  });
+}
+
+// ---------------- Add disk / share / settings ----------------
+function openAddDisk() {
+  $('akOk').classList.remove('show');
+  openSheet('addDiskSheet');
+}
+
+function openSettings() {
+  $('themeSeg').querySelectorAll('button').forEach(b =>
+    b.classList.toggle('active', b.dataset.theme === document.documentElement.dataset.theme));
+  openSheet('settingsSheet');
+}
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $('themeBtn').textContent = theme === 'dark' ? '☀️ 浅色' : '🌙 深色';
+  $('themeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+}
+
+// ---------------- Events ----------------
+$('menuBtn').onclick = openDrawer;
+$('drawerMask').onclick = closeDrawer;
+$('sheetMask').onclick = closeSheets;
+$('menuMask').onclick = closeMenu;
+$('splitToggle').onclick = () => setSplit(!state.split);
+$('splitRail').onclick = () => { if (state.selected.size) startSend(state.B.disk, state.B.path); };
+$('closeSplit').onclick = e => { e.stopPropagation(); setSplit(false); };
+$('selClear').onclick = () => { state.selected.clear(); renderSelBar(); renderPaneA(); };
+$('selDel').onclick = askDelete;
+$('selSend').onclick = openSendSheet;
+$('xferBtn').onclick = () => openSheet('xferSheet');
+$('deskXfer').onclick = () => openSheet('xferSheet');
+$('confirmCancel').onclick = closeSheets;
+$('confirmOk').onclick = () => { closeSheets(); confirmAction && confirmAction(); confirmAction = null; };
+$('clearDone').onclick = () => { state.tasks = state.tasks.filter(t => t.state !== 'done'); renderXfer(); renderBadge(); };
+
+$('searchInput').oninput = e => { state.query = e.target.value.trim(); renderPaneA(); };
+$('deskSearch').oninput = e => { state.query = e.target.value.trim(); $('searchInput').value = e.target.value; renderPaneA(); };
+
+$('viewBtn').onclick = () => {
+  state.view = state.view === 'list' ? 'grid' : 'list';
+  $('viewBtn').textContent = state.view === 'grid' ? '☰' : '▦';
+  renderPaneA();
+};
+
+$('sortBtn').onclick = () => showMenu($('sortBtn'), [
+  { label: '按名称', checked: state.sort === 'name', fn: () => { state.sort = 'name'; renderAll(); } },
+  { label: '按大小', checked: state.sort === 'size', fn: () => { state.sort = 'size'; renderAll(); } },
+  { label: '按时间', checked: state.sort === 'time', fn: () => { state.sort = 'time'; renderAll(); } },
+]);
+
+$('moreBtn').onclick = () => showMenu($('moreBtn'), [
+  { label: '新建文件夹', fn: newFolder },
+  { label: state.showHidden ? '隐藏以 . 开头的文件' : '显示隐藏文件', checked: state.showHidden, fn: () => { state.showHidden = !state.showHidden; renderAll(); } },
+  { sep: true },
+  { label: '刷新', fn: () => { renderAll(); toastMsg('已刷新（并使目录缓存失效）'); } },
+]);
+
+function newFolder() {
+  const name = prompt('文件夹名称', '新建文件夹');
+  if (!name) return;
+  if (filesFor(state.A.disk, state.A.path).some(f => f.name === name)) { toastMsg('同名文件已存在'); return; }
+  trees[state.A.disk][state.A.path].push(F(name, 'folder', 0, 0));
+  trees[state.A.disk][joinPath(state.A.path, name)] = [];
+  renderAll();
+  toastMsg('已创建文件夹 ' + name);
+}
+
+$('peerDiskPick').onclick = () => {
+  const idx = disks.findIndex(d => d.id === state.B.disk);
+  let next = (idx + 1) % disks.length;
+  if (disks[next].id === state.A.disk) next = (next + 1) % disks.length;
+  state.B.disk = disks[next].id; state.B.path = '/';
+  renderAll();
+};
+
+$('sendModeSeg').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    $('sendModeSeg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.sendMode = b.dataset.mode;
+  };
+});
+
+$('addDiskBtn').onclick = () => { closeDrawer(); openAddDisk(); };
+$('deskAdd').onclick = openAddDisk;
+$('shareBtn').onclick = () => { closeDrawer(); openSheet('shareSheet'); };
+$('settingsBtn').onclick = () => { closeDrawer(); openSettings(); };
+$('deskSettings').onclick = openSettings;
+
+$('akTest').onclick = () => {
+  $('akTest').textContent = '测试中…'; $('akTest').disabled = true;
+  setTimeout(() => {
+    $('akTest').textContent = '测试连接'; $('akTest').disabled = false;
+    $('akOk').classList.add('show');
+  }, 700);
+};
+$('akAdd').onclick = () => {
+  const name = $('akName').value.trim() || '新 OSS 盘';
+  disks.push({ id: 'oss' + Date.now() % 100000, name, sub: '阿里云 OSS · ' + ($('akBucket').value.trim() || 'bucket'), color: 'var(--oss)', av: '云', online: true, kind: 'oss' });
+  trees[disks[disks.length - 1].id] = { '/': [] };
+  closeSheets(); renderAll();
+  toastMsg('已添加盘 · ' + name);
+};
+
+$('shareToggle').onclick = () => {
+  state.sharing = !state.sharing;
+  $('shareState').textContent = state.sharing ? '共享中 ↗ · 同网段可发现' : '未共享';
+  $('shareToggle').textContent = state.sharing ? '停止共享' : '开始共享';
+  $('shareDetail').style.display = state.sharing ? '' : 'none';
+  toastMsg(state.sharing ? '已开始共享本机（模拟）' : '已停止共享');
+};
+
+$('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('themeSeg').querySelectorAll('button').forEach(b => { b.onclick = () => setTheme(b.dataset.theme); });
+$('swWifi').onclick = e => { e.target.classList.toggle('on'); toastMsg(e.target.classList.contains('on') ? '仅 Wi-Fi 传输已开启' : '已关闭'); };
+$('swCellular').onclick = e => { e.target.classList.toggle('on'); };
+
+$('deviceSeg').onclick = e => {
+  const btn = e.target.closest('button[data-device]');
+  if (!btn) return;
+  document.querySelectorAll('#deviceSeg button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  setDevice(btn.dataset.device);
+};
+
+// Drag & drop onto peer pane
+['dragenter', 'dragover'].forEach(ev => $('paneB').addEventListener(ev, e => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  $('paneB').classList.add('hot');
+}));
+$('paneB').addEventListener('dragleave', e => {
+  if (e.relatedTarget && $('paneB').contains(e.relatedTarget)) return;
+  $('paneB').classList.remove('hot');
+});
+$('paneB').addEventListener('drop', e => {
+  e.preventDefault();
+  $('paneB').classList.remove('hot');
+  if (state.selected.size) startSend(state.B.disk, state.B.path);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeMenu(); closeSheets(); closeDrawer(); }
+});
+
+// ---------------- Init ----------------
+// Seed two demo tasks so the transfer sheet is alive on first open.
+state.tasks.push(
+  { id: state.taskSeq++, name: '设计说明.pdf', ftype: 'pdf', bytes: 2.4 * MB, from: 'local', fromPath: '/Documents/分享', to: 'oss', toPath: '/', mode: 'copy', state: 'running', progress: 1.5 * MB, speed: 8.4 * MB, errMsg: '', errKind: '' },
+  { id: state.taskSeq++, name: '封面.png', ftype: 'img', bytes: 1.1 * MB, from: 'local', fromPath: '/Documents/分享', to: 'lan', toPath: '/接收文件', mode: 'copy', state: 'queued', progress: 0, speed: 0, errMsg: '', errKind: '' },
+);
+renderAll();
+setSplit(false);
+</script>
+</body>
+</html>
