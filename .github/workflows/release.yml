@@ -49,6 +49,15 @@ jobs:
             echo "No KEYSTORE_FILE secret; building APK with debug signing."
             exit 0
           fi
+
+          # Trim secret whitespace; default key password to store password.
+          KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KEY_PASSWORD=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
+          KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
+          if [ -z "$KEY_PASSWORD" ]; then
+            KEY_PASSWORD="$KEYSTORE_PASSWORD"
+          fi
+
           mkdir -p android/app
           # Strip whitespace/newlines that often break GitHub secret base64 payloads.
           printf '%s' "$KEYSTORE_FILE" | tr -d '\n\r[:space:]' | base64 -d > android/app/release.jks
@@ -59,11 +68,18 @@ jobs:
             echo "storeFile=release.jks"
           } > android/key.properties
 
+          # -list only checks store password; -keypasswd verifies the key password too.
           if ! keytool -list \
               -keystore android/app/release.jks \
               -storepass "$KEYSTORE_PASSWORD" \
-              -alias "$KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::warning::Release keystore unlock failed (bad base64, password, or alias). Falling back to debug signing."
+              -alias "$KEY_ALIAS" >/dev/null 2>&1 \
+            || ! keytool -keypasswd \
+              -keystore android/app/release.jks \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -new "$KEY_PASSWORD" >/dev/null 2>&1; then
+            echo "::warning::Release keystore unlock failed (bad base64, store/key password, or alias). Falling back to debug signing."
             rm -f android/key.properties android/app/release.jks
           else
             echo "Release keystore validated for alias=$KEY_ALIAS"
